@@ -1,0 +1,97 @@
+swagger: "2.0"
+info:
+  title: АСУ жизненным циклом рабочих станций
+  description: REST API управления профилями сборок, рабочими станциями и контролем целостности слоев.
+  version: "1.0"
+basePath: /
+securityDefinitions:
+  BearerAuth:
+    type: apiKey
+    name: Authorization
+    in: header
+    description: "Введите токен в формате: Bearer <token>"
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [users]
+      summary: Вход в систему
+  /api/v1/auth/logout:
+    post:
+      tags: [users]
+      summary: Завершение сессии
+  /api/v1/users:
+    get:
+      tags: [users]
+      summary: Список пользователей
+    post:
+      tags: [users]
+      summary: Создание пользователя
+  /api/v1/users/{id}:
+    get:
+      tags: [users]
+      summary: Карточка пользователя по ID
+    put:
+      tags: [users]
+      summary: Обновление пользователя
+    delete:
+      tags: [users]
+      summary: Удаление пользователя
+  /api/v1/builds:
+    get:
+      tags: [builds]
+      summary: Список профилей сборок
+    post:
+      tags: [builds]
+      summary: Создание профиля сборки
+  /api/v1/builds/{id}:
+    get:
+      tags: [builds]
+      summary: Профиль сборки по ID
+    put:
+      tags: [builds]
+      summary: Обновление профиля сборки
+    delete:
+      tags: [builds]
+      summary: Удаление профиля сборки
+  /api/v1/workstations:
+    get:
+      tags: [deployment]
+      summary: Список рабочих станций
+    post:
+      tags: [deployment]
+      summary: Регистрация рабочей станции
+  /api/v1/workstations/{id}:
+    get:
+      tags: [deployment]
+      summary: Карточка рабочей станции по ID
+    delete:
+      tags: [deployment]
+      summary: Удаление рабочей станции
+  /api/v1/workstations/{id}/assign:
+    put:
+      tags: [deployment]
+      summary: Назначение сборки рабочей станции
+  /api/v1/ipxe/{mac}:
+    get:
+      tags: [deployment]
+      summary: Скрипт сетевой загрузки для рабочей станции
+  /api/v1/manifest/{mac}:
+    get:
+      tags: [deployment]
+      summary: Манифест слоев рабочей станции
+  /api/v1/telemetry/report:
+    post:
+      tags: [telemetry]
+      summary: Прием отчета от агента рабочей станции
+  /api/v1/telemetry/workstations:
+    get:
+      tags: [telemetry]
+      summary: Статус соответствия всех рабочих станций
+  /api/v1/telemetry/workstations/{mac}:
+    get:
+      tags: [telemetry]
+      summary: Статус соответствия рабочей станции по MAC-адресу
+  /api/v1/artifacts/{build_id}/{filename}:
+    get:
+      tags: [deployment]
+      summary: Скачивание собранного артефакта слоя по HTTP

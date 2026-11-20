@@ -1,0 +1,1173 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "АСУ жизненным циклом рабочих станций",
+    "description": "REST API управления профилями сборок, рабочими станциями и контролем целостности слоев.",
+    "version": "1.0"
+  },
+  "basePath": "/",
+  "securityDefinitions": {
+    "BearerAuth": {
+      "type": "apiKey",
+      "name": "Authorization",
+      "in": "header",
+      "description": "Введите токен в формате: Bearer <token>"
+    }
+  },
+  "paths": {
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Вход в систему",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "request",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/models.LoginRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/models.LoginResponse"
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "schema": {
+              "$ref": "#/definitions/utils.ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Завершение сессии",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/utils.MessageResponse"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Список пользователей",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/models.User"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Создание пользователя",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/models.CreateUserRequest"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/models.User"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Карточка пользователя по ID",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/models.User"
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Обновление пользователя",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "request",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/models.UpdateUserRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/models.User"
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Удаление пользователя",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/utils.MessageResponse"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/builds": {
+      "get": {
+        "tags": [
+          "builds"
+        ],
+        "summary": "Список профилей сборок",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/models.Build"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "builds"
+        ],
+        "summary": "Создание профиля сборки",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/models.BuildUpsertRequest"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/models.Build"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/builds/{id}": {
+      "get": {
+        "tags": [
+          "builds"
+        ],
+        "summary": "Профиль сборки по ID",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/models.Build"
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "builds"
+        ],
+        "summary": "Обновление профиля сборки",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "request",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/models.BuildUpsertRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/models.Build"
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "builds"
+        ],
+        "summary": "Удаление профиля сборки",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/utils.MessageResponse"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workstations": {
+      "get": {
+        "tags": [
+          "deployment"
+        ],
+        "summary": "Список рабочих станций",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/models.Workstation"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "deployment"
+        ],
+        "summary": "Регистрация рабочей станции",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/models.CreateWorkstationRequest"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/models.Workstation"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workstations/{id}": {
+      "get": {
+        "tags": [
+          "deployment"
+        ],
+        "summary": "Карточка рабочей станции по ID",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/models.Workstation"
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "deployment"
+        ],
+        "summary": "Удаление рабочей станции",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/utils.MessageResponse"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workstations/{id}/assign": {
+      "put": {
+        "tags": [
+          "deployment"
+        ],
+        "summary": "Назначение сборки рабочей станции",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "request",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/models.AssignWorkstationRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/models.Workstation"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ipxe/{mac}": {
+      "get": {
+        "tags": [
+          "deployment"
+        ],
+        "summary": "Скрипт сетевой загрузки для рабочей станции",
+        "produces": [
+          "text/plain"
+        ],
+        "parameters": [
+          {
+            "name": "mac",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/manifest/{mac}": {
+      "get": {
+        "tags": [
+          "deployment"
+        ],
+        "summary": "Манифест слоев рабочей станции",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "mac",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/models.WorkstationManifest"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry/report": {
+      "post": {
+        "tags": [
+          "telemetry"
+        ],
+        "summary": "Прием отчета от агента рабочей станции",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "request",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/models.TelemetryReportRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/models.WorkstationState"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry/workstations": {
+      "get": {
+        "tags": [
+          "telemetry"
+        ],
+        "summary": "Статус соответствия всех рабочих станций",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/models.WorkstationState"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry/workstations/{mac}": {
+      "get": {
+        "tags": [
+          "telemetry"
+        ],
+        "summary": "Статус соответствия рабочей станции по MAC-адресу",
+        "produces": [
+          "application/json"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mac",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/models.WorkstationState"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artifacts/{build_id}/{filename}": {
+      "get": {
+        "tags": [
+          "deployment"
+        ],
+        "summary": "Скачивание собранного артефакта слоя по HTTP",
+        "produces": [
+          "application/octet-stream"
+        ],
+        "parameters": [
+          {
+            "name": "build_id",
+            "in": "path",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "schema": {
+              "$ref": "#/definitions/utils.ErrorResponse"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "utils.ErrorResponse": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "utils.MessageResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "models.LoginRequest": {
+      "type": "object",
+      "required": [
+        "username",
+        "password"
+      ],
+      "properties": {
+        "username": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        }
+      }
+    },
+    "models.User": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "username": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "workstation_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "created_at": {
+          "type": "string"
+        }
+      }
+    },
+    "models.LoginResponse": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string"
+        },
+        "user": {
+          "$ref": "#/definitions/models.User"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      }
+    },
+    "models.CreateUserRequest": {
+      "type": "object",
+      "required": [
+        "username",
+        "password",
+        "role"
+      ],
+      "properties": {
+        "username": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "workstation_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "models.UpdateUserRequest": {
+      "type": "object",
+      "required": [
+        "username",
+        "role"
+      ],
+      "properties": {
+        "username": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "workstation_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "models.BuildLayer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "build_id": {
+          "type": "integer"
+        },
+        "layer_name": {
+          "type": "string"
+        },
+        "layer_type": {
+          "type": "string"
+        },
+        "config_content": {
+          "type": "string"
+        },
+        "file_path": {
+          "type": "string"
+        },
+        "sha256_hash": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      }
+    },
+    "models.Build": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "build_log": {
+          "type": "string"
+        },
+        "error_message": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/models.BuildLayer"
+          }
+        }
+      }
+    },
+    "models.BuildLayerInput": {
+      "type": "object",
+      "required": [
+        "layer_name",
+        "layer_type",
+        "config_content"
+      ],
+      "properties": {
+        "layer_name": {
+          "type": "string",
+          "example": "10-devtools"
+        },
+        "layer_type": {
+          "type": "string",
+          "example": "sysext"
+        },
+        "config_content": {
+          "type": "string",
+          "example": "[Distribution]\nDistribution=fedora\nRelease=41\n[Content]\nPackages=git,gcc"
+        }
+      }
+    },
+    "models.BuildUpsertRequest": {
+      "type": "object",
+      "required": [
+        "name",
+        "layers"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "example": "fedora-41-workstation"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/models.BuildLayerInput"
+          }
+        }
+      }
+    },
+    "models.Workstation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "mac_address": {
+          "type": "string"
+        },
+        "hostname": {
+          "type": "string"
+        },
+        "build_id": {
+          "type": "integer"
+        },
+        "deployment_status": {
+          "type": "string"
+        },
+        "wake_on_lan_sent": {
+          "type": "boolean"
+        },
+        "registered_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      }
+    },
+    "models.CreateWorkstationRequest": {
+      "type": "object",
+      "required": [
+        "mac_address"
+      ],
+      "properties": {
+        "mac_address": {
+          "type": "string"
+        },
+        "hostname": {
+          "type": "string"
+        },
+        "build_id": {
+          "type": "integer"
+        },
+        "send_wake_on_lan": {
+          "type": "boolean"
+        }
+      }
+    },
+    "models.AssignWorkstationRequest": {
+      "type": "object",
+      "required": [
+        "hostname",
+        "build_id"
+      ],
+      "properties": {
+        "hostname": {
+          "type": "string"
+        },
+        "build_id": {
+          "type": "integer"
+        },
+        "send_wake_on_lan": {
+          "type": "boolean"
+        }
+      }
+    },
+    "models.ManifestLayerItem": {
+      "type": "object",
+      "properties": {
+        "layer_name": {
+          "type": "string"
+        },
+        "layer_type": {
+          "type": "string"
+        },
+        "file_path": {
+          "type": "string"
+        },
+        "sha256_hash": {
+          "type": "string"
+        },
+        "download_url": {
+          "type": "string"
+        }
+      }
+    },
+    "models.WorkstationManifest": {
+      "type": "object",
+      "properties": {
+        "mac_address": {
+          "type": "string"
+        },
+        "hostname": {
+          "type": "string"
+        },
+        "build_id": {
+          "type": "integer"
+        },
+        "build_name": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/models.ManifestLayerItem"
+          }
+        }
+      }
+    },
+    "models.ReportedLayer": {
+      "type": "object",
+      "properties": {
+        "mac_address": {
+          "type": "string"
+        },
+        "layer_name": {
+          "type": "string"
+        },
+        "layer_type": {
+          "type": "string"
+        },
+        "sha256_hash": {
+          "type": "string"
+        },
+        "reported_at": {
+          "type": "string"
+        }
+      }
+    },
+    "models.WorkstationState": {
+      "type": "object",
+      "properties": {
+        "mac_address": {
+          "type": "string"
+        },
+        "is_compliant": {
+          "type": "boolean"
+        },
+        "status_text": {
+          "type": "string"
+        },
+        "last_heartbeat_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "reported_layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/models.ReportedLayer"
+          }
+        }
+      }
+    },
+    "models.TelemetryLayerInput": {
+      "type": "object",
+      "required": [
+        "layer_name",
+        "layer_type",
+        "sha256_hash"
+      ],
+      "properties": {
+        "layer_name": {
+          "type": "string"
+        },
+        "layer_type": {
+          "type": "string"
+        },
+        "sha256_hash": {
+          "type": "string"
+        }
+      }
+    },
+    "models.TelemetryReportRequest": {
+      "type": "object",
+      "required": [
+        "mac_address",
+        "layers"
+      ],
+      "properties": {
+        "mac_address": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/models.TelemetryLayerInput"
+          }
+        }
+      }
+    }
+  }
+}

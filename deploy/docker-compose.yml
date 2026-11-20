@@ -1,0 +1,71 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: docker.io/library/postgres:16-alpine
+    container_name: workstation-lifecycle-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-workstation_lifecycle}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data:Z
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro,Z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-workstation_lifecycle}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Containerfile
+    container_name: workstation-lifecycle-backend
+    privileged: true
+    restart: unless-stopped
+    # network_mode: host
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-workstation_lifecycle}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      INITIAL_ADMIN_USER: ${INITIAL_ADMIN_USER:-admin}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-admin}
+      HTTP_PORT: ${HTTP_PORT:-8080}
+      DATA_DIR: ${DATA_DIR:-/data}
+      TMPDIR: /data/tmp
+      BASE_BOOT_URL: ${BASE_BOOT_URL:-http://localhost:8080}
+      WOL_BROADCAST_ADDR: ${WOL_BROADCAST_ADDR:-255.255.255.255:9}
+    ports:
+      - "8080:8080"
+    volumes:
+      - artifacts_data:/data:Z
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Containerfile
+    container_name: workstation-lifecycle-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      FRONTEND_PORT: ${FRONTEND_PORT:-3000}
+      BACKEND_API_URL: ${BACKEND_API_URL:-http://backend:8080}
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:
+    name: workstation_lifecycle_postgres_data
+  artifacts_data:
+    name: workstation_lifecycle_artifacts_data

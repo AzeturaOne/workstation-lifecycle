@@ -1,0 +1,57 @@
+FROM docker.io/library/golang:1.23-alpine AS builder
+
+WORKDIR /app
+
+RUN apk add --no-cache git ca-certificates
+
+COPY go.mod ./
+COPY . .
+
+RUN go mod tidy && \
+    go vet ./... && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+    -trimpath -ldflags="-s -w" \
+    -o /app/server .
+
+FROM registry.fedoraproject.org/fedora:41
+
+WORKDIR /app
+
+RUN dnf install -y \
+    ca-certificates \
+    tzdata \
+    fedora-repos \
+    distribution-gpg-keys \
+    mkosi \
+    dnf \
+    dnf5 \
+    systemd-udev \
+    systemd-boot-unsigned \
+    systemd-ukify \
+    dosfstools \
+    mtools \
+    squashfs-tools \
+    erofs-utils \
+    bubblewrap \
+    zstd \
+    xz \
+    cpio \
+    e2fsprogs && \
+    dnf clean all && \
+    mkdir -p /data/artifacts/builds /data/sources /data/workspaces /data/cache/mkosi /data/tmp
+
+# Обертка для dnf5: заменяет --setopt=cacheonly=metadata на --refresh при первичной загрузке метаданных в mkosi
+RUN mv /usr/bin/dnf5 /usr/bin/dnf5.real && \
+    printf '#!/bin/sh\nARGS=""\nfor arg in "$@"; do\n  if [ "$arg" = "--setopt=cacheonly=metadata" ] || [ "$arg" = "--setopt=cacheonly=all" ]; then\n    continue\n  fi\n  ARGS="$ARGS $(printf "%%q" "$arg")"\ndone\neval "exec /usr/bin/dnf5.real --refresh $ARGS"\n' > /usr/bin/dnf5 && \
+    chmod +x /usr/bin/dnf5
+
+COPY --from=builder /app/server /app/server
+
+ENV HTTP_PORT=8080
+ENV DATA_DIR=/data
+ENV TMPDIR=/data/tmp
+ENV WOL_BROADCAST_ADDR=255.255.255.255:9
+
+EXPOSE 8080
+
+CMD ["/app/server"]

@@ -1,0 +1,64 @@
+version: "3.8"
+
+services:
+  backend-test:
+    image: localhost/workstation-lifecycle-backend-test:latest
+    build:
+      context: ../backend
+      dockerfile: Containerfile
+    container_name: workstation-lifecycle-backend-test
+    restart: on-failure
+    depends_on:
+      - postgres-test
+    environment:
+      DB_HOST: postgres-test
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: testpassword
+      DB_NAME: workstation_lifecycle_test
+      DB_SSLMODE: disable
+      INITIAL_ADMIN_USER: admin
+      INITIAL_ADMIN_PASSWORD: admin
+      HTTP_PORT: 8080
+      SKIP_MKOSI: "true"
+      DATA_DIR: /tmp/test-data
+      ARTIFACTS_DIR: /tmp/test-data/artifacts
+      BASE_BOOT_URL: http://localhost:8081
+    ports:
+      - "8081:8080"
+
+  frontend-test:
+    image: localhost/workstation-lifecycle-frontend-test:latest
+    build:
+      context: ../frontend
+      dockerfile: Containerfile
+    container_name: workstation-lifecycle-frontend-test
+    restart: on-failure
+    depends_on:
+      - backend-test
+    environment:
+      FRONTEND_PORT: 3000
+      BACKEND_API_URL: http://backend-test:8080
+    ports:
+      - "3001:3000"
+
+  postgres-test:
+    image: docker.io/library/postgres:16-alpine
+    container_name: workstation-lifecycle-postgres-test
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: testpassword
+      POSTGRES_DB: workstation_lifecycle_test
+    volumes:
+      - ./init.test.sql:/docker-entrypoint-initdb.d/init.sql:ro,Z
+
+  pgweb-test:
+    image: docker.io/sosedoff/pgweb:latest
+    container_name: workstation-lifecycle-pgweb-test
+    restart: on-failure
+    depends_on:
+      - postgres-test
+    environment:
+      PGWEB_DATABASE_URL: postgres://postgres:testpassword@postgres-test:5432/workstation_lifecycle_test?sslmode=disable
+    ports:
+      - "8082:8081"

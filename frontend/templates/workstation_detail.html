@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>{{.Chrome.PageTitle}}</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #d8dee9;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --danger: #b91c1c;
+      --ok-bg: #dcfce7;
+      --ok-fg: #166534;
+      --drift-bg: #fee2e2;
+      --drift-fg: #991b1b;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+      --info-bg: #dbeafe;
+      --info-fg: #1e40af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .topbar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar-brand {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+    }
+    .topbar-nav {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .nav-link {
+      color: #cbd5e1;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+    .nav-link:hover, .nav-link-active {
+      background: #1e293b;
+      color: #ffffff;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 20px auto;
+      padding: 0 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 20px; margin: 0 0 14px 0; }
+    h2 { font-size: 16px; margin: 0 0 12px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #334155;
+    }
+    .col-check { width: 38px; text-align: center; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge-drift { background: var(--drift-bg); color: var(--drift-fg); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .badge-info { background: var(--info-bg); color: var(--info-fg); }
+    .badge-neutral { background: #e5e7eb; color: #374151; }
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    textarea, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .btn {
+      display: inline-block;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-danger { background: var(--danger); }
+    .btn-secondary { background: #475569; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .banner {
+      padding: 10px 14px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+    .banner-error { background: var(--drift-bg); color: var(--drift-fg); border: 1px solid #fca5a5; }
+    .banner-success { background: var(--ok-bg); color: var(--ok-fg); border: 1px solid #86efac; }
+    .banner-hidden { display: none; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 4px;
+      overflow-x: auto;
+      margin: 6px 0 0 0;
+      font-size: 12px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .meta-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .meta-label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+    .meta-value {
+      font-weight: 600;
+      font-size: 14px;
+    }
+</style>
+</head>
+<body>
+  
+  <header class="topbar">
+    <div class="topbar-brand">АСУ жизненным циклом рабочих станций</div>
+    <nav class="topbar-nav">
+      <a href="/builds" class="{{.Chrome.NavBuildsClass}}">Сборки</a>
+      <a href="/workstations" class="{{.Chrome.NavWSClass}}">Рабочие станции</a>
+      <a href="/users" class="{{.Chrome.NavUsersClass}}">Пользователи</a>
+      <form method="POST" action="/logout" style="margin: 0;">
+        <button type="submit" class="btn btn-secondary btn-sm">Выйти</button>
+      </form>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Рабочая станция #{{.ID}} — {{.Hostname}}</h1>
+      <div style="display: flex; gap: 8px;">
+        <a href="{{.EditLink}}" class="btn">Изменить / Закрепить сборку</a>
+        <form method="POST" action="/workstations/action/wake" style="margin: 0;">
+          <input type="hidden" name="ids" value="{{.ID}}">
+          <button type="submit" class="btn btn-secondary">Пробудить</button>
+        </form>
+        <form method="POST" action="/workstations/action/delete" style="margin: 0;">
+          <input type="hidden" name="ids" value="{{.ID}}">
+          <button type="submit" class="btn btn-danger">Удалить</button>
+        </form>
+        <a href="/workstations" class="btn btn-secondary">К списку рабочих станций</a>
+      </div>
+    </div>
+
+    <div class="{{.Chrome.BannerClass}}">{{.Chrome.BannerText}}</div>
+
+    <div class="card">
+      <h2>Общие сведения и состояние рабочей станции</h2>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <div class="meta-label">MAC-адрес</div>
+          <div class="meta-value mono">{{.MACAddress}}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Закрепленная сборка</div>
+          <div class="meta-value">{{.AssignedBuildLabel}}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Статус развертывания</div>
+          <div class="meta-value"><span class="{{.DeploymentBadgeCSS}}">{{.DeploymentStatus}}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Сигнал пробуждения по сети</div>
+          <div class="meta-value"><span class="{{.WakeOnLanBadgeCSS}}">{{.WakeOnLanLabel}}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Соответствие эталону</div>
+          <div class="meta-value"><span class="{{.ComplianceBadgeCSS}}">{{.ComplianceLabel}}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Последний отчет агента</div>
+          <div class="meta-value">{{.LastHeartbeatText}}</div>
+        </div>
+      </div>
+      <div style="color: var(--muted); font-size: 13px;">
+        <strong>Результат последней проверки:</strong> {{.TelemetryStatusText}}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Сравнение слоев сборки и фактического состояния рабочей станции</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Имя слоя</th>
+            <th>Тип слоя</th>
+            <th>Эталонная контрольная сумма</th>
+            <th>Фактическая контрольная сумма с ПК</th>
+            <th>Статус слоя</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .LayerComparisons}}
+          <tr>
+            <td><strong>{{.LayerName}}</strong></td>
+            <td>{{.LayerType}}</td>
+            <td class="mono">{{.ExpectedChecksum}}</td>
+            <td class="mono">{{.ActualChecksum}}</td>
+            <td><span class="{{.SyncStatusCSS}}">{{.SyncStatusLabel}}</span></td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Конфигурация сетевой загрузки и манифест слоев</h2>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div>
+          <strong>Скрипт сетевой загрузки</strong>
+          <pre>{{.IPXEScript}}</pre>
+        </div>
+        <div>
+          <strong>Манифест слоев сборки</strong>
+          <pre>{{.ManifestJSON}}</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Тестовая отправка отчета от агента рабочей станции</h2>
+      <form method="POST" action="/workstations/{{.ID}}/telemetry">
+        <input type="hidden" name="mac_address" value="{{.MACAddress}}">
+        <div class="meta-grid">
+          <div class="form-group">
+            <label>Имя слоя</label>
+            <input type="text" name="layer_name" value="{{.SampleLayerName}}" required>
+          </div>
+          <div class="form-group">
+            <label>Тип слоя</label>
+            <select name="layer_type">
+              <option value="sysext">Системный слой (sysext)</option>
+              <option value="confext">Конфигурационный слой (confext)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Контрольная сумма слоя на ПК</label>
+            <input type="text" name="checksum" value="{{.SampleChecksum}}" class="mono" required>
+          </div>
+        </div>
+        <button type="submit" class="btn">Отправить отчет и проверить соответствие</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

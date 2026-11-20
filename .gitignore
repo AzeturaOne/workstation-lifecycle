@@ -1,0 +1,7 @@
+deploy/.env
+*.db
+
+test-reports/
+
+backend/server
+frontend/frontend-server
