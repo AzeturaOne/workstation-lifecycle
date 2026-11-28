@@ -234,6 +234,10 @@ func (app *FrontendApp) HandleBuildsActionEdit(w http.ResponseWriter, r *http.Re
 		redirectWithError(w, r, "/builds", "Отметьте галочкой сборку для редактирования")
 		return
 	}
+	if len(ids) > 1 {
+		redirectWithError(w, r, "/builds", "Для редактирования выберите ровно одну сборку")
+		return
+	}
 	http.Redirect(w, r, fmt.Sprintf("/builds/%d/edit", ids[0]), http.StatusSeeOther)
 }
 
@@ -556,6 +560,10 @@ func (app *FrontendApp) HandleWorkstationsActionEdit(w http.ResponseWriter, r *h
 		redirectWithError(w, r, "/workstations", "Отметьте галочкой рабочую станцию для изменения")
 		return
 	}
+	if len(ids) > 1 {
+		redirectWithError(w, r, "/workstations", "Для редактирования выберите ровно одну рабочую станцию")
+		return
+	}
 	http.Redirect(w, r, fmt.Sprintf("/workstations/%d/edit", ids[0]), http.StatusSeeOther)
 }
 
@@ -728,16 +736,7 @@ func (app *FrontendApp) HandleWorkstationDetail(w http.ResponseWriter, r *http.R
 	comparisons := make([]LayerComparisonRowViewModel, 0)
 	seenLayerNames := make(map[string]bool)
 
-	sampleLayerName := "10-devtools"
-	sampleLayerType := "sysext"
-	sampleChecksum := ""
-
-	for idx, expected := range assignedBuild.Layers {
-		if idx == 0 {
-			sampleLayerName = expected.LayerName
-			sampleLayerType = expected.LayerType
-			sampleChecksum = expected.SHA256Hash
-		}
+	for _, expected := range assignedBuild.Layers {
 		seenLayerNames[expected.LayerName] = true
 		rep, exists := reportedByName[expected.LayerName]
 		if !exists {
@@ -817,63 +816,10 @@ func (app *FrontendApp) HandleWorkstationDetail(w http.ResponseWriter, r *http.R
 		IPXEScript:          ipxeScript,
 		ManifestJSON:        manifestText,
 		LayerComparisons:    comparisons,
-		SampleLayerName:     sampleLayerName,
-		SampleLayerType:     sampleLayerType,
-		SampleChecksum:      sampleChecksum,
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = app.templates.ExecuteTemplate(w, "workstation_detail.html", vm)
-}
-
-func (app *FrontendApp) HandleWorkstationTelemetrySubmit(w http.ResponseWriter, r *http.Request) {
-	token, ok := app.requireSession(w, r)
-	if !ok {
-		return
-	}
-
-	wsID, _ := strconv.Atoi(r.PathValue("id"))
-	if err := r.ParseForm(); err != nil {
-		redirectWithError(w, r, fmt.Sprintf("/workstations/%d", wsID), "Ошибка чтения формы отчета")
-		return
-	}
-
-	macAddress := strings.TrimSpace(r.FormValue("mac_address"))
-	layerName := strings.TrimSpace(r.FormValue("layer_name"))
-	layerType := strings.TrimSpace(r.FormValue("layer_type"))
-	checksum := strings.TrimSpace(r.FormValue("checksum"))
-
-	layers := []telemetryLayerInputDTO{}
-	if layerName != "" {
-		layers = append(layers, telemetryLayerInputDTO{
-			LayerName:  layerName,
-			LayerType:  layerType,
-			SHA256Hash: checksum,
-		})
-	}
-
-	extraName := strings.TrimSpace(r.FormValue("extra_layer_name"))
-	extraType := strings.TrimSpace(r.FormValue("extra_layer_type"))
-	extraChecksum := strings.TrimSpace(r.FormValue("extra_checksum"))
-	if extraName != "" {
-		layers = append(layers, telemetryLayerInputDTO{
-			LayerName:  extraName,
-			LayerType:  extraType,
-			SHA256Hash: extraChecksum,
-		})
-	}
-
-	payload := telemetryReportRequestDTO{
-		MACAddress: macAddress,
-		Layers:     layers,
-	}
-
-	if _, err := app.backend.DoJSON(http.MethodPost, "/api/v1/telemetry/report", token, payload, nil); err != nil {
-		redirectWithError(w, r, fmt.Sprintf("/workstations/%d", wsID), err.Error())
-		return
-	}
-
-	redirectWithNotice(w, r, fmt.Sprintf("/workstations/%d", wsID), "Отчет агента принят, сверка контрольных сумм выполнена")
 }
 
 func (app *FrontendApp) HandleWorkstationNewPage(w http.ResponseWriter, r *http.Request) {
@@ -1069,6 +1015,10 @@ func (app *FrontendApp) HandleUsersActionEdit(w http.ResponseWriter, r *http.Req
 	ids := parseSelectedIDs(r)
 	if len(ids) == 0 {
 		redirectWithError(w, r, "/users", "Отметьте галочкой пользователя для редактирования")
+		return
+	}
+	if len(ids) > 1 {
+		redirectWithError(w, r, "/users", "Для редактирования выберите ровно одного пользователя")
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/users/%d/edit", ids[0]), http.StatusSeeOther)

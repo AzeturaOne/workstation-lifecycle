@@ -152,6 +152,7 @@
       text-decoration: none;
     }
     .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-danger { background: var(--danger); }
     .btn-secondary { background: #475569; }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
@@ -218,7 +219,7 @@
       <form method="POST">
         <div class="toolbar">
           <a href="/users/new" class="btn">Создать</a>
-          <button type="submit" formaction="/users/action/edit" class="btn btn-secondary">Изменить</button>
+          <button type="submit" formaction="/users/action/edit" id="btn-edit" class="btn btn-secondary">Изменить</button>
           <button type="submit" formaction="/users/action/delete" class="btn btn-danger">Удалить</button>
         </div>
 
@@ -253,5 +254,24 @@
       </form>
     </div>
   </main>
+  <script>
+    (function() {
+      var editBtn = document.getElementById('btn-edit');
+      var checkboxes = document.querySelectorAll('input[type="checkbox"][name="ids"]');
+      function updateEditState() {
+        var count = 0;
+        for (var i = 0; i < checkboxes.length; i++) {
+          if (checkboxes[i].checked) count++;
+        }
+        if (editBtn) {
+          editBtn.disabled = (count !== 1);
+        }
+      }
+      for (var i = 0; i < checkboxes.length; i++) {
+        checkboxes[i].addEventListener('change', updateEditState);
+      }
+      updateEditState();
+    })();
+  </script>
 </body>
 </html>

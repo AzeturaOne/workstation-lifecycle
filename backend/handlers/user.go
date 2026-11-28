@@ -67,8 +67,7 @@ func Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	expectedHash := hashPassword(req.Password)
-	if subtle.ConstantTimeCompare([]byte(user.PasswordHash), []byte(expectedHash)) != 1 {
+	if !verifyPassword(req.Password, user.PasswordHash) {
 		utils.WriteError(w, http.StatusUnauthorized, "Неверное имя пользователя или пароль")
 		return
 	}
@@ -516,4 +515,12 @@ func DeleteUser(w http.ResponseWriter, r *http.Request) {
 func hashPassword(plain string) string {
 	sum := sha256.Sum256([]byte(plain))
 	return hex.EncodeToString(sum[:])
+}
+
+func verifyPassword(plain string, expectedHash string) bool {
+	if plain == "" || expectedHash == "" {
+		return false
+	}
+	actualHash := hashPassword(plain)
+	return subtle.ConstantTimeCompare([]byte(actualHash), []byte(strings.ToLower(strings.TrimSpace(expectedHash)))) == 1
 }

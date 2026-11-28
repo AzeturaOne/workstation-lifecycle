@@ -133,16 +133,6 @@ type workstationStateDTO struct {
 	ReportedLayers  []reportedLayerDTO `json:"reported_layers"`
 }
 
-type telemetryLayerInputDTO struct {
-	LayerName  string `json:"layer_name"`
-	LayerType  string `json:"layer_type"`
-	SHA256Hash string `json:"sha256_hash"`
-}
-
-type telemetryReportRequestDTO struct {
-	MACAddress string                   `json:"mac_address"`
-	Layers     []telemetryLayerInputDTO `json:"layers"`
-}
 
 func (client *BackendClient) DoJSON(method string, path string, token string, requestBody interface{}, responseTarget interface{}) (int, error) {
 	var bodyReader io.Reader

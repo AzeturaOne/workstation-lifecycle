@@ -1,7 +1,10 @@
+# Переменные окружения и локальные данные
 deploy/.env
 *.db
 
+# Отчеты автоматического тестирования
 test-reports/
 
+# Артефакты сборки Go
 backend/server
 frontend/frontend-server

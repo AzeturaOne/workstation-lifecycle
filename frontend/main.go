@@ -49,7 +49,6 @@ func main() {
 	mux.HandleFunc("POST /workstations/action/delete", app.HandleWorkstationsActionDelete)
 	mux.HandleFunc("POST /workstations/action/assign", app.HandleWorkstationsActionAssign)
 	mux.HandleFunc("POST /workstations/action/wake", app.HandleWorkstationsActionWake)
-	mux.HandleFunc("POST /workstations/{id}/telemetry", app.HandleWorkstationTelemetrySubmit)
 
 	// Пользователи: список, карточка, создание и редактирование
 	mux.HandleFunc("GET /users", app.HandleUsersList)

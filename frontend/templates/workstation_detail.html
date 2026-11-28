@@ -170,8 +170,34 @@
       padding: 12px;
       border-radius: 4px;
       overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-width: 100%;
       margin: 6px 0 0 0;
       font-size: 12px;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .checksum-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+    .two-col-grid > div {
+      min-width: 0;
+    }
+    @media (max-width: 860px) {
+      .two-col-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
     .meta-grid {
       display: grid;
@@ -264,33 +290,35 @@
 
     <div class="card">
       <h2>Сравнение слоев сборки и фактического состояния рабочей станции</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Имя слоя</th>
-            <th>Тип слоя</th>
-            <th>Эталонная контрольная сумма</th>
-            <th>Фактическая контрольная сумма с ПК</th>
-            <th>Статус слоя</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{range .LayerComparisons}}
-          <tr>
-            <td><strong>{{.LayerName}}</strong></td>
-            <td>{{.LayerType}}</td>
-            <td class="mono">{{.ExpectedChecksum}}</td>
-            <td class="mono">{{.ActualChecksum}}</td>
-            <td><span class="{{.SyncStatusCSS}}">{{.SyncStatusLabel}}</span></td>
-          </tr>
-          {{end}}
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Имя слоя</th>
+              <th>Тип слоя</th>
+              <th>Эталонная контрольная сумма</th>
+              <th>Фактическая контрольная сумма с ПК</th>
+              <th>Статус слоя</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .LayerComparisons}}
+            <tr>
+              <td><strong>{{.LayerName}}</strong></td>
+              <td>{{.LayerType}}</td>
+              <td class="checksum-cell">{{.ExpectedChecksum}}</td>
+              <td class="checksum-cell">{{.ActualChecksum}}</td>
+              <td><span class="{{.SyncStatusCSS}}">{{.SyncStatusLabel}}</span></td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card">
       <h2>Конфигурация сетевой загрузки и манифест слоев</h2>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+      <div class="two-col-grid">
         <div>
           <strong>Скрипт сетевой загрузки</strong>
           <pre>{{.IPXEScript}}</pre>
@@ -302,30 +330,6 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2>Тестовая отправка отчета от агента рабочей станции</h2>
-      <form method="POST" action="/workstations/{{.ID}}/telemetry">
-        <input type="hidden" name="mac_address" value="{{.MACAddress}}">
-        <div class="meta-grid">
-          <div class="form-group">
-            <label>Имя слоя</label>
-            <input type="text" name="layer_name" value="{{.SampleLayerName}}" required>
-          </div>
-          <div class="form-group">
-            <label>Тип слоя</label>
-            <select name="layer_type">
-              <option value="sysext">Системный слой (sysext)</option>
-              <option value="confext">Конфигурационный слой (confext)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Контрольная сумма слоя на ПК</label>
-            <input type="text" name="checksum" value="{{.SampleChecksum}}" class="mono" required>
-          </div>
-        </div>
-        <button type="submit" class="btn">Отправить отчет и проверить соответствие</button>
-      </form>
-    </div>
   </main>
 </body>
 </html>

@@ -524,8 +524,11 @@ func validateLayerInputs(inputs []models.BuildLayerInput) ([]models.BuildLayerIn
 		if layerName == "" {
 			return nil, errors.New("имя слоя не может быть пустым")
 		}
-		if layerType != "sysext" && layerType != "confext" {
-			return nil, fmt.Errorf("недопустимый тип слоя '%s'", layerType)
+		if strings.Contains(layerName, "..") || strings.ContainsAny(layerName, "/\\") || strings.IndexByte(layerName, 0) != -1 || filepath.Base(layerName) != layerName {
+			return nil, fmt.Errorf("недопустимые символы или попытка обхода пути в имени слоя '%s'", layerName)
+		}
+		if layerType != "sysext" && layerType != "confext" && layerType != "uki" {
+			return nil, fmt.Errorf("недопустимый тип слоя '%s' (допустимы sysext, confext, uki)", layerType)
 		}
 		if strings.TrimSpace(configContent) == "" {
 			return nil, fmt.Errorf("конфигурация слоя '%s' не может быть пустой", layerName)

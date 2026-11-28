@@ -70,9 +70,30 @@ func GetUserRole(r *http.Request) string {
 	return ""
 }
 
+// Проверка роли администратора
+func IsAdminRole(role string) bool {
+	return strings.TrimSpace(strings.ToLower(role)) == "admin"
+}
+
 // Безусловный полный доступ для роли admin
 func IsAdmin(r *http.Request) bool {
-	return GetUserRole(r) == "admin"
+	return IsAdminRole(GetUserRole(r))
+}
+
+// Проверка прав доступа к рабочей станции в памяти (admin имеет доступ всегда, user — по списку разрешений)
+func CheckUserWorkstationPermission(role string, workstationID int, allowedWorkstationIDs []int) bool {
+	if IsAdminRole(role) {
+		return true
+	}
+	if workstationID <= 0 {
+		return false
+	}
+	for _, allowedID := range allowedWorkstationIDs {
+		if allowedID == workstationID {
+			return true
+		}
+	}
+	return false
 }
 
 // Проверка прав доступа к рабочей станции: admin имеет доступ всегда, роль user — по таблице user_workstation_permissions

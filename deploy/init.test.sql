@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS build_layers (
     id SERIAL PRIMARY KEY,
     build_id INTEGER NOT NULL REFERENCES builds(id) ON DELETE CASCADE,
     layer_name VARCHAR(150) NOT NULL,
-    layer_type VARCHAR(16) NOT NULL CHECK (layer_type IN ('sysext', 'confext')),
+    layer_type VARCHAR(16) NOT NULL CHECK (layer_type IN ('sysext', 'confext', 'uki')),
     config_content TEXT NOT NULL,
     file_path TEXT NOT NULL DEFAULT '',
     sha256_hash VARCHAR(64) NOT NULL DEFAULT '',

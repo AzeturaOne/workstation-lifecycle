@@ -130,9 +130,6 @@ type WorkstationDetailPageViewModel struct {
 	IPXEScript          string
 	ManifestJSON        string
 	LayerComparisons    []LayerComparisonRowViewModel
-	SampleLayerName     string
-	SampleLayerType     string
-	SampleChecksum      string
 }
 
 type WorkstationFormPageViewModel struct {

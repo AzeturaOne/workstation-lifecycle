@@ -11,7 +11,7 @@ import (
 	"workstation-lifecycle-api/models"
 )
 
-func TestFullLifecycleEndToEnd(t *testing.T) {
+func TestPositive_APILifecycle(t *testing.T) {
 	baseURL := getTestBaseURL(t)
 
 	var (
@@ -20,7 +20,6 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 		expectedHash string
 		testMAC      string
 		targetWS     *models.Workstation
-		createdUser  models.User
 	)
 
 	t.Cleanup(func() {
@@ -33,38 +32,13 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 		if createdBuild.ID > 0 {
 			sendAndLogRequest(t, "Очистка: удаление тестовой сборки", http.MethodDelete, fmt.Sprintf("%s/api/v1/builds/%d", baseURL, createdBuild.ID), adminToken, nil, http.StatusOK, "тестовая сборка удалена")
 		}
-		if createdUser.ID > 0 {
-			sendAndLogRequest(t, "Очистка: удаление тестового пользователя", http.MethodDelete, fmt.Sprintf("%s/api/v1/users/%d", baseURL, createdUser.ID), adminToken, nil, http.StatusOK, "тестовый пользователь удален")
-		}
 	})
 
-	t.Run("Auth_And_Security", func(t *testing.T) {
-		sendAndLogRequest(
-			t,
-			"Проверка защиты эндпоинта без Bearer-токена",
-			http.MethodGet,
-			baseURL+"/api/v1/builds",
-			"",
-			nil,
-			http.StatusUnauthorized,
-			"отказ в доступе без токена",
-		)
-
-		sendAndLogRequest(
-			t,
-			"Попытка входа с неверным паролем",
-			http.MethodPost,
-			baseURL+"/api/v1/auth/login",
-			"",
-			models.LoginRequest{Username: "admin", Password: "wrong-password-123"},
-			http.StatusUnauthorized,
-			"ошибка аутентификации",
-		)
-
+	t.Run("Login_Admin", func(t *testing.T) {
 		adminToken = loginAsAdmin(t, baseURL)
 	})
 
-	t.Run("Builds_Lifecycle", func(t *testing.T) {
+	t.Run("Create_And_Get_Build", func(t *testing.T) {
 		buildRaw := sendAndLogRequest(
 			t,
 			"Создание нового профиля сборки в режиме SKIP_MKOSI=true",
@@ -72,7 +46,7 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 			baseURL+"/api/v1/builds",
 			adminToken,
 			models.BuildUpsertRequest{
-				Name: fmt.Sprintf("test-build-%d", time.Now().UnixNano()),
+				Name: fmt.Sprintf("pos-build-%d", time.Now().UnixNano()),
 				Layers: []models.BuildLayerInput{
 					{
 						LayerName:     "10-test-tools",
@@ -95,7 +69,7 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 
 		sendAndLogRequest(
 			t,
-			"Чтение карточки созданной сборки",
+			"Получение карточки созданной сборки по ID",
 			http.MethodGet,
 			fmt.Sprintf("%s/api/v1/builds/%d", baseURL, createdBuild.ID),
 			adminToken,
@@ -105,7 +79,7 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 		)
 	})
 
-	t.Run("iPXE_And_Manifest", func(t *testing.T) {
+	t.Run("Register_And_Assign_Workstation", func(t *testing.T) {
 		testMAC = fmt.Sprintf("aa:bb:cc:%02x:%02x:%02x", time.Now().Second(), time.Now().Minute(), time.Now().Nanosecond()%250)
 
 		ipxeRaw := sendAndLogRequest(
@@ -153,7 +127,7 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 			fmt.Sprintf("%s/api/v1/workstations/%d/assign", baseURL, targetWS.ID),
 			adminToken,
 			models.AssignWorkstationRequest{
-				Hostname:      "ws-autotest",
+				Hostname:      "ws-positive-test",
 				BuildID:       createdBuild.ID,
 				SendWakeOnLan: false,
 			},
@@ -180,7 +154,7 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 		}
 	})
 
-	t.Run("Telemetry_Compliance", func(t *testing.T) {
+	t.Run("Telemetry_Compliant", func(t *testing.T) {
 		okRaw := sendAndLogRequest(
 			t,
 			"Отправка телеметрии с эталонным SHA-256 хешем",
@@ -200,6 +174,161 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 		if err := json.Unmarshal(okRaw, &stateOK); err != nil || !stateOK.IsCompliant {
 			t.Fatalf("ожидалось is_compliant=true, получено: %s (err=%v)", string(okRaw), err)
 		}
+	})
+
+	t.Run("Admin_Full_Access", func(t *testing.T) {
+		sendAndLogRequest(
+			t,
+			"Полный доступ роли admin к рабочей станции",
+			http.MethodGet,
+			fmt.Sprintf("%s/api/v1/workstations/%d", baseURL, targetWS.ID),
+			adminToken,
+			nil,
+			http.StatusOK,
+			"администратор имеет безусловный доступ ко всем ПК",
+		)
+	})
+}
+
+func TestNegative_APISecurityAndErrors(t *testing.T) {
+	baseURL := getTestBaseURL(t)
+
+	var (
+		adminToken   string
+		createdBuild models.Build
+		createdWS    models.Workstation
+		createdUser  models.User
+	)
+
+	t.Cleanup(func() {
+		if adminToken == "" {
+			return
+		}
+		if createdWS.ID > 0 {
+			sendAndLogRequest(t, "Очистка: удаление временной рабочей станции", http.MethodDelete, fmt.Sprintf("%s/api/v1/workstations/%d", baseURL, createdWS.ID), adminToken, nil, http.StatusOK, "рабочая станция удалена")
+		}
+		if createdBuild.ID > 0 {
+			sendAndLogRequest(t, "Очистка: удаление временной сборки", http.MethodDelete, fmt.Sprintf("%s/api/v1/builds/%d", baseURL, createdBuild.ID), adminToken, nil, http.StatusOK, "сборка удалена")
+		}
+		if createdUser.ID > 0 {
+			sendAndLogRequest(t, "Очистка: удаление временного пользователя", http.MethodDelete, fmt.Sprintf("%s/api/v1/users/%d", baseURL, createdUser.ID), adminToken, nil, http.StatusOK, "пользователь удален")
+		}
+	})
+
+	t.Run("Access_Without_Token", func(t *testing.T) {
+		sendAndLogRequest(
+			t,
+			"Запрос защищенного маршрута без Bearer-токена",
+			http.MethodGet,
+			baseURL+"/api/v1/builds",
+			"",
+			nil,
+			http.StatusUnauthorized,
+			"отказ в доступе без токена",
+		)
+	})
+
+	t.Run("Login_Invalid_Password", func(t *testing.T) {
+		sendAndLogRequest(
+			t,
+			"Попытка входа с неверным паролем администратора",
+			http.MethodPost,
+			baseURL+"/api/v1/auth/login",
+			"",
+			models.LoginRequest{Username: "admin", Password: "wrong-password-123"},
+			http.StatusUnauthorized,
+			"ошибка аутентификации",
+		)
+	})
+
+	adminToken = loginAsAdmin(t, baseURL)
+
+	t.Run("Create_Invalid_Build", func(t *testing.T) {
+		sendAndLogRequest(
+			t,
+			"Попытка создать сборку с пустым именем",
+			http.MethodPost,
+			baseURL+"/api/v1/builds",
+			adminToken,
+			models.BuildUpsertRequest{
+				Name: "   ",
+				Layers: []models.BuildLayerInput{
+					{LayerName: "10-base", LayerType: "sysext", ConfigContent: "[Content]\nPackages=htop"},
+				},
+			},
+			http.StatusBadRequest,
+			"ошибка валидации пустого имени сборки",
+		)
+
+		sendAndLogRequest(
+			t,
+			"Попытка создать сборку с недопустимым именем слоя (path traversal)",
+			http.MethodPost,
+			baseURL+"/api/v1/builds",
+			adminToken,
+			models.BuildUpsertRequest{
+				Name: fmt.Sprintf("bad-layer-build-%d", time.Now().UnixNano()),
+				Layers: []models.BuildLayerInput{
+					{LayerName: "../../etc/passwd", LayerType: "sysext", ConfigContent: "[Content]\nPackages=htop"},
+				},
+			},
+			http.StatusBadRequest,
+			"ошибка валидации небезопасного имени слоя",
+		)
+	})
+
+	t.Run("Get_NonExistent_Build", func(t *testing.T) {
+		sendAndLogRequest(
+			t,
+			"Запрос несуществующего профиля сборки",
+			http.MethodGet,
+			baseURL+"/api/v1/builds/999999",
+			adminToken,
+			nil,
+			http.StatusNotFound,
+			"профиль сборки не найден",
+		)
+	})
+
+	t.Run("Telemetry_Hash_Mismatch", func(t *testing.T) {
+		buildRaw := sendAndLogRequest(
+			t,
+			"Подготовка: создание сборки для проверки отклонения телеметрии",
+			http.MethodPost,
+			baseURL+"/api/v1/builds",
+			adminToken,
+			models.BuildUpsertRequest{
+				Name: fmt.Sprintf("neg-build-%d", time.Now().UnixNano()),
+				Layers: []models.BuildLayerInput{
+					{LayerName: "10-neg-tools", LayerType: "sysext", ConfigContent: "[Content]\nPackages=vim\n"},
+				},
+			},
+			http.StatusCreated,
+			"эталонная сборка создана",
+		)
+		if err := json.Unmarshal(buildRaw, &createdBuild); err != nil {
+			t.Fatalf("ошибка разбора сборки: %v", err)
+		}
+
+		negMAC := fmt.Sprintf("cc:dd:ee:%02x:%02x:%02x", time.Now().Second(), time.Now().Minute(), time.Now().Nanosecond()%250)
+		wsRaw := sendAndLogRequest(
+			t,
+			"Подготовка: регистрация рабочей станции с привязкой эталонной сборки",
+			http.MethodPost,
+			baseURL+"/api/v1/workstations",
+			adminToken,
+			models.CreateWorkstationRequest{
+				MACAddress:    negMAC,
+				Hostname:      "ws-negative-test",
+				BuildID:       &createdBuild.ID,
+				SendWakeOnLan: false,
+			},
+			http.StatusCreated,
+			"рабочая станция создана",
+		)
+		if err := json.Unmarshal(wsRaw, &createdWS); err != nil {
+			t.Fatalf("ошибка разбора рабочей станции: %v", err)
+		}
 
 		driftRaw := sendAndLogRequest(
 			t,
@@ -208,13 +337,13 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 			baseURL+"/api/v1/telemetry/report",
 			"",
 			models.TelemetryReportRequest{
-				MACAddress: testMAC,
+				MACAddress: negMAC,
 				Layers: []models.TelemetryLayerInput{
-					{LayerName: "10-test-tools", LayerType: "sysext", SHA256Hash: "0000000000000000000000000000000000000000000000000000000000000000"},
+					{LayerName: "10-neg-tools", LayerType: "sysext", SHA256Hash: "0000000000000000000000000000000000000000000000000000000000000000"},
 				},
 			},
 			http.StatusOK,
-			"is_compliant: false",
+			"обнаружен дрейф конфигурации (is_compliant: false)",
 		)
 		var stateDrift models.WorkstationState
 		if err := json.Unmarshal(driftRaw, &stateDrift); err != nil || stateDrift.IsCompliant {
@@ -222,11 +351,11 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 		}
 	})
 
-	t.Run("RBAC_Workstation_Access", func(t *testing.T) {
-		limitedUserName := fmt.Sprintf("user_%d", time.Now().UnixNano())
+	t.Run("User_Forbidden_Workstation", func(t *testing.T) {
+		limitedUserName := fmt.Sprintf("neg_user_%d", time.Now().UnixNano())
 		userRaw := sendAndLogRequest(
 			t,
-			"Создание пользователя с ролью user и доступом только к ПК #1",
+			"Подготовка: создание пользователя с ролью user и доступом только к ПК #1",
 			http.MethodPost,
 			baseURL+"/api/v1/users",
 			adminToken,
@@ -260,24 +389,13 @@ func TestFullLifecycleEndToEnd(t *testing.T) {
 
 		sendAndLogRequest(
 			t,
-			"Запрет доступа роли user к чужой рабочей станции",
+			"Попытка пользователя с ролью user обратиться к неразрешенной рабочей станции",
 			http.MethodGet,
-			fmt.Sprintf("%s/api/v1/workstations/%d", baseURL, targetWS.ID),
+			fmt.Sprintf("%s/api/v1/workstations/%d", baseURL, createdWS.ID),
 			userLogin.Token,
 			nil,
 			http.StatusForbidden,
-			"доступ к неразрешенному ПК запрещен",
-		)
-
-		sendAndLogRequest(
-			t,
-			"Полный доступ роли admin к новой рабочей станции",
-			http.MethodGet,
-			fmt.Sprintf("%s/api/v1/workstations/%d", baseURL, targetWS.ID),
-			adminToken,
-			nil,
-			http.StatusOK,
-			"администратор имеет безусловный доступ ко всем ПК",
+			"доступ запрещен для неразрешенной рабочей станции",
 		)
 	})
 }

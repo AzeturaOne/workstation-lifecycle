@@ -482,10 +482,8 @@ func GetIPXEScript(w http.ResponseWriter, r *http.Request) {
 		baseBootURL = "http://localhost:8080"
 	}
 
-	manifestURL := fmt.Sprintf("%s/api/v1/manifest/%s", baseBootURL, ws.MACAddress)
 	assignedBuildID := 0
-	artifactLines := []string{}
-	layerURLs := []string{}
+	artifacts := []IPXEArtifact{}
 
 	if buildID.Valid && buildID.Int64 > 0 {
 		assignedBuildID = int(buildID.Int64)
@@ -502,51 +500,22 @@ func GetIPXEScript(w http.ResponseWriter, r *http.Request) {
 				var layerName, filePath, sha256Hash string
 				if rows.Scan(&layerName, &filePath, &sha256Hash) == nil && filePath != "" {
 					if info, statErr := os.Stat(filePath); statErr == nil && !info.IsDir() {
-						fileName := filepath.Base(filePath)
-						artifactURL := fmt.Sprintf("%s/api/v1/artifacts/%d/%s", baseBootURL, assignedBuildID, fileName)
-						layerURLs = append(layerURLs, artifactURL)
-						artifactLines = append(
-							artifactLines,
-							fmt.Sprintf("# Слой %s (SHA-256: %s)\nset layer-%s-url %s", layerName, sha256Hash, sanitizeName(layerName), artifactURL),
-						)
+						artifacts = append(artifacts, IPXEArtifact{
+							LayerName:  layerName,
+							FileName:   filepath.Base(filePath),
+							SHA256Hash: sha256Hash,
+						})
 					}
 				}
 			}
 		}
 	}
 
-	var scriptBuilder strings.Builder
-	fmt.Fprintf(&scriptBuilder, "#!ipxe\n")
-	fmt.Fprintf(&scriptBuilder, "# АСУ жизненным циклом рабочих станций\n")
-	fmt.Fprintf(&scriptBuilder, "# Рабочая станция: %s (MAC: %s, Сборка: %d)\n\n", ws.Hostname, ws.MACAddress, assignedBuildID)
-	fmt.Fprintf(&scriptBuilder, "set server-url %s\n", baseBootURL)
-	fmt.Fprintf(&scriptBuilder, "set manifest-url %s\n", manifestURL)
-
-	if len(artifactLines) > 0 {
-		fmt.Fprintf(&scriptBuilder, "\n# Собранные артефакты слоев закрепленной сборки #%d:\n", assignedBuildID)
-		for _, line := range artifactLines {
-			fmt.Fprintf(&scriptBuilder, "%s\n", line)
-		}
-	}
-
-	layersParam := ""
-	if len(layerURLs) > 0 {
-		layersParam = " asu.layers=" + strings.Join(layerURLs, ",")
-	}
-
-	fmt.Fprintf(&scriptBuilder, "\nset base-url ${server-url}/artifacts/fedora-layer0\n")
-	fmt.Fprintf(
-		&scriptBuilder,
-		"kernel ${base-url}/vmlinuz initrd=initrd.img root=live:${base-url}/layer0-rootfs.squashfs ro rd.live.image systemd.volatile=overlay hostname=%s asu.manifest_url=${manifest-url}%s\n",
-		ws.Hostname,
-		layersParam,
-	)
-	fmt.Fprintf(&scriptBuilder, "initrd ${base-url}/initrd.img\n")
-	fmt.Fprintf(&scriptBuilder, "boot\n")
+	script := buildIPXEScript(baseBootURL, ws.Hostname, ws.MACAddress, assignedBuildID, artifacts)
 
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(scriptBuilder.String()))
+	_, _ = w.Write([]byte(script))
 }
 
 // GetWorkstationManifest godoc
@@ -672,11 +641,70 @@ func ServeBuildArtifact(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, artifactPath)
 }
 
+type IPXEArtifact struct {
+	LayerName  string
+	FileName   string
+	SHA256Hash string
+}
+
+func buildIPXEScript(baseBootURL, hostname, macAddress string, buildID int, artifacts []IPXEArtifact) string {
+	trimmedURL := strings.TrimRight(strings.TrimSpace(baseBootURL), "/")
+	if trimmedURL == "" {
+		trimmedURL = "http://localhost:8080"
+	}
+	manifestURL := fmt.Sprintf("%s/api/v1/manifest/%s", trimmedURL, macAddress)
+
+	artifactLines := make([]string, 0, len(artifacts))
+	layerURLs := make([]string, 0, len(artifacts))
+	for _, art := range artifacts {
+		artifactURL := fmt.Sprintf("%s/api/v1/artifacts/%d/%s", trimmedURL, buildID, art.FileName)
+		layerURLs = append(layerURLs, artifactURL)
+		artifactLines = append(
+			artifactLines,
+			fmt.Sprintf("# Слой %s (SHA-256: %s)\nset layer-%s-url %s", art.LayerName, art.SHA256Hash, sanitizeName(art.LayerName), artifactURL),
+		)
+	}
+
+	var scriptBuilder strings.Builder
+	fmt.Fprintf(&scriptBuilder, "#!ipxe\n")
+	fmt.Fprintf(&scriptBuilder, "# АСУ жизненным циклом рабочих станций\n")
+	fmt.Fprintf(&scriptBuilder, "# Рабочая станция: %s (MAC: %s, Сборка: %d)\n\n", hostname, macAddress, buildID)
+	fmt.Fprintf(&scriptBuilder, "set server-url %s\n", trimmedURL)
+	fmt.Fprintf(&scriptBuilder, "set manifest-url %s\n", manifestURL)
+
+	if len(artifactLines) > 0 {
+		fmt.Fprintf(&scriptBuilder, "\n# Собранные артефакты слоев закрепленной сборки #%d:\n", buildID)
+		for _, line := range artifactLines {
+			fmt.Fprintf(&scriptBuilder, "%s\n", line)
+		}
+	}
+
+	layersParam := ""
+	if len(layerURLs) > 0 {
+		layersParam = " asu.layers=" + strings.Join(layerURLs, ",")
+	}
+
+	fmt.Fprintf(&scriptBuilder, "\nset base-url ${server-url}/artifacts/fedora-layer0\n")
+	fmt.Fprintf(
+		&scriptBuilder,
+		"kernel ${base-url}/vmlinuz initrd=initrd.img root=live:${base-url}/layer0-rootfs.squashfs ro rd.live.image systemd.volatile=overlay hostname=%s asu.manifest_url=${manifest-url}%s\n",
+		hostname,
+		layersParam,
+	)
+	fmt.Fprintf(&scriptBuilder, "initrd ${base-url}/initrd.img\n")
+	fmt.Fprintf(&scriptBuilder, "boot\n")
+
+	return scriptBuilder.String()
+}
+
 func NormalizeMAC(raw string) string {
 	cleaned := strings.TrimSpace(strings.ToLower(raw))
-	cleaned = strings.ReplaceAll(cleaned, "-", ":")
-	if len(cleaned) < 11 {
+	if cleaned == "" {
 		return ""
 	}
-	return cleaned
+	hwAddr, err := net.ParseMAC(cleaned)
+	if err != nil || len(hwAddr) != 6 {
+		return ""
+	}
+	return hwAddr.String()
 }
