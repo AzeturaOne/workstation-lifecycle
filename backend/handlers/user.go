@@ -274,6 +274,11 @@ func GetUserByID(w http.ResponseWriter, r *http.Request) {
 // @Failure 500 {object} utils.ErrorResponse
 // @Router /api/v1/users [post]
 func CreateUser(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAdmin(r) {
+		utils.WriteError(w, http.StatusForbidden, "Создание пользователей доступно только администратору")
+		return
+	}
+
 	var req models.CreateUserRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, "Некорректный формат JSON")
@@ -376,6 +381,12 @@ func UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	isAdmin := middleware.IsAdmin(r)
+	if !isAdmin && middleware.GetUserID(r) != userID {
+		utils.WriteError(w, http.StatusForbidden, "Недостаточно прав для изменения другого пользователя")
+		return
+	}
+
 	var req models.UpdateUserRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, "Некорректный формат JSON")
@@ -383,9 +394,30 @@ func UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	username := strings.TrimSpace(req.Username)
-	role := strings.TrimSpace(req.Role)
-	if username == "" || role == "" {
-		utils.WriteError(w, http.StatusBadRequest, "Имя пользователя и роль обязательны")
+	role := strings.TrimSpace(strings.ToLower(req.Role))
+	if username == "" {
+		utils.WriteError(w, http.StatusBadRequest, "Имя пользователя обязательно")
+		return
+	}
+
+	var existingRole string
+	if err := database.DB.QueryRowContext(r.Context(), `SELECT role FROM users WHERE id = $1`, userID).Scan(&existingRole); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			utils.WriteError(w, http.StatusNotFound, "Пользователь не найден")
+			return
+		}
+		utils.WriteError(w, http.StatusInternalServerError, "Ошибка чтения пользователя")
+		return
+	}
+
+	if !isAdmin {
+		if role != "" && role != strings.ToLower(strings.TrimSpace(existingRole)) {
+			utils.WriteError(w, http.StatusForbidden, "Изменение роли доступно только администратору")
+			return
+		}
+		role = existingRole
+	} else if role == "" {
+		utils.WriteError(w, http.StatusBadRequest, "Роль обязательна")
 		return
 	}
 
@@ -438,33 +470,50 @@ func UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := tx.ExecContext(r.Context(), `DELETE FROM user_workstation_permissions WHERE user_id = $1`, userID); err != nil {
-		utils.WriteError(w, http.StatusInternalServerError, "Ошибка обновления прав доступа")
-		return
-	}
-
 	updatedUser.WorkstationIDs = []int{}
-	if len(req.WorkstationIDs) > 0 {
-		valueStrings := make([]string, 0, len(req.WorkstationIDs))
-		valueArgs := make([]interface{}, 0, len(req.WorkstationIDs)*2)
-		argIndex := 1
-		for _, wsID := range req.WorkstationIDs {
-			if wsID <= 0 {
-				continue
-			}
-			valueStrings = append(valueStrings, fmt.Sprintf("($%d, $%d)", argIndex, argIndex+1))
-			valueArgs = append(valueArgs, userID, wsID)
-			updatedUser.WorkstationIDs = append(updatedUser.WorkstationIDs, wsID)
-			argIndex += 2
+	if isAdmin {
+		if _, err := tx.ExecContext(r.Context(), `DELETE FROM user_workstation_permissions WHERE user_id = $1`, userID); err != nil {
+			utils.WriteError(w, http.StatusInternalServerError, "Ошибка обновления прав доступа")
+			return
 		}
-		if len(valueStrings) > 0 {
-			batchInsertSQL := fmt.Sprintf(
-				"INSERT INTO user_workstation_permissions (user_id, workstation_id) VALUES %s ON CONFLICT DO NOTHING",
-				strings.Join(valueStrings, ", "),
-			)
-			if _, err := tx.ExecContext(r.Context(), batchInsertSQL, valueArgs...); err != nil {
-				utils.WriteError(w, http.StatusInternalServerError, "Ошибка сохранения прав доступа")
-				return
+
+		if len(req.WorkstationIDs) > 0 {
+			valueStrings := make([]string, 0, len(req.WorkstationIDs))
+			valueArgs := make([]interface{}, 0, len(req.WorkstationIDs)*2)
+			argIndex := 1
+			for _, wsID := range req.WorkstationIDs {
+				if wsID <= 0 {
+					continue
+				}
+				valueStrings = append(valueStrings, fmt.Sprintf("($%d, $%d)", argIndex, argIndex+1))
+				valueArgs = append(valueArgs, userID, wsID)
+				updatedUser.WorkstationIDs = append(updatedUser.WorkstationIDs, wsID)
+				argIndex += 2
+			}
+			if len(valueStrings) > 0 {
+				batchInsertSQL := fmt.Sprintf(
+					"INSERT INTO user_workstation_permissions (user_id, workstation_id) VALUES %s ON CONFLICT DO NOTHING",
+					strings.Join(valueStrings, ", "),
+				)
+				if _, err := tx.ExecContext(r.Context(), batchInsertSQL, valueArgs...); err != nil {
+					utils.WriteError(w, http.StatusInternalServerError, "Ошибка сохранения прав доступа")
+					return
+				}
+			}
+		}
+	} else {
+		permRows, permErr := tx.QueryContext(
+			r.Context(),
+			`SELECT workstation_id FROM user_workstation_permissions WHERE user_id = $1 ORDER BY workstation_id ASC`,
+			userID,
+		)
+		if permErr == nil {
+			defer permRows.Close()
+			for permRows.Next() {
+				var wsID int
+				if permRows.Scan(&wsID) == nil {
+					updatedUser.WorkstationIDs = append(updatedUser.WorkstationIDs, wsID)
+				}
 			}
 		}
 	}
@@ -491,6 +540,11 @@ func UpdateUser(w http.ResponseWriter, r *http.Request) {
 // @Failure 500 {object} utils.ErrorResponse
 // @Router /api/v1/users/{id} [delete]
 func DeleteUser(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAdmin(r) {
+		utils.WriteError(w, http.StatusForbidden, "Удаление пользователей доступно только администратору")
+		return
+	}
+
 	userID, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || userID <= 0 {
 		utils.WriteError(w, http.StatusBadRequest, "Некорректный ID пользователя")

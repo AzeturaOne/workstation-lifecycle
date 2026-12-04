@@ -97,9 +97,9 @@ func sendAndLogRequest(
 	}
 
 	t.Logf("ПОЛУЧЕНО: HTTP %d", resp.StatusCode)
-	t.Logf("ТЕЛО ОТВЕТА:\n%s", formatPayloadForLog(respBytes))
 
 	if resp.StatusCode != expectedStatus {
+		t.Logf("ТЕЛО ОТВЕТА:\n%s", formatPayloadForLog(respBytes))
 		t.Fatalf("расхождение статуса для %s %s: ожидали %d, получили %d", method, url, expectedStatus, resp.StatusCode)
 	}
 

@@ -397,5 +397,20 @@ func TestNegative_APISecurityAndErrors(t *testing.T) {
 			http.StatusForbidden,
 			"доступ запрещен для неразрешенной рабочей станции",
 		)
+
+		sendAndLogRequest(
+			t,
+			"Попытка пользователя с ролью user повысить себе роль до admin",
+			http.MethodPut,
+			fmt.Sprintf("%s/api/v1/users/%d", baseURL, createdUser.ID),
+			userLogin.Token,
+			models.UpdateUserRequest{
+				Username:       createdUser.Username,
+				Role:           "admin",
+				WorkstationIDs: []int{1},
+			},
+			http.StatusForbidden,
+			"изменение роли доступно только администратору",
+		)
 	})
 }
